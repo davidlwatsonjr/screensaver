@@ -1,6 +1,7 @@
 "use strict";
 
-const DEFAULT_FLOATER =
+const DEFAULT_FLOATER = new URL("./headshot_100.jpg", location.href).href;
+const LEGACY_DEFAULT_FLOATER =
   "https://storage.googleapis.com/public.davidlwatsonjr.com/headshot_100.jpg";
 const MAX_IMAGE_SIZE = 320;
 const floater = document.querySelector("#floater");
@@ -215,4 +216,7 @@ floater.addEventListener("load", () => {
 floater.addEventListener("error", () => {
   if (floater.src !== DEFAULT_FLOATER) floater.src = DEFAULT_FLOATER;
 });
-floater.src = params.get("floater") || preference("floater") || DEFAULT_FLOATER;
+const selectedFloater = params.get("floater") || preference("floater");
+floater.src = selectedFloater && selectedFloater !== LEGACY_DEFAULT_FLOATER
+  ? selectedFloater
+  : DEFAULT_FLOATER;
