@@ -100,20 +100,57 @@ function desktopBounds() {
   return { left, top, width: right - left, height: bottom - top };
 }
 
+function desktopZoom() {
+  const nativeScale = screenDetails?.currentScreen.devicePixelRatio;
+  return nativeScale ? devicePixelRatio / nativeScale : 1;
+}
+
+let measuredInsets;
+if (desktopMode && window.mozInnerScreenY === undefined) {
+  function measureInsets(event) {
+    if (!event.isTrusted || window.visualViewport?.scale > 1) return;
+    const zoom = desktopZoom();
+    // Measure the gap between the outer window and the content with one pointer sample.
+    measuredInsets = {
+      left: event.screenX - event.clientX * zoom - screenX,
+      top: event.screenY - event.clientY * zoom - screenY,
+      zoom,
+      pixelRatio: devicePixelRatio,
+    };
+  }
+
+  document.addEventListener("pointermove", measureInsets);
+  document.addEventListener("pointerdown", measureInsets);
+  window.addEventListener("resize", () => { measuredInsets = undefined; });
+  document.addEventListener("fullscreenchange", () => { measuredInsets = undefined; });
+}
+
 function viewportOffset(zoom) {
-  // Firefox exposes the content origin. Else estimate it from browser chrome.
+  if (window.mozInnerScreenY !== undefined) {
+    return { left: window.mozInnerScreenX, top: window.mozInnerScreenY };
+  }
+
+  const currentScreen = screenDetails?.currentScreen;
+  if (document.fullscreenElement === viewport && currentScreen) {
+    return { left: currentScreen.left, top: currentScreen.top };
+  }
+
+  if (measuredInsets?.zoom === zoom && measuredInsets.pixelRatio === devicePixelRatio) {
+    return { left: screenX + measuredInsets.left, top: screenY + measuredInsets.top };
+  }
+
+  // Estimate the content origin until the page sees a pointer event.
   const side = Math.max(0, (outerWidth - innerWidth * zoom) / 2);
   const top = Math.max(0, outerHeight - innerHeight * zoom - side);
   return {
-    left: window.mozInnerScreenX ?? screenX + side,
-    top: window.mozInnerScreenY ?? screenY + top,
+    left: screenX + side,
+    top: screenY + top,
   };
 }
 
 function renderDesktop() {
   const bounds = desktopBounds();
-  const nativeScale = screenDetails?.currentScreen.devicePixelRatio;
-  const zoom = nativeScale ? devicePixelRatio / nativeScale : 1;
+  const zoom = desktopZoom();
   const origin = viewportOffset(zoom);
   const size = imageSize(bounds.width, bounds.height);
   // A shared clock and fixed speeds make all same-layout windows agree.
