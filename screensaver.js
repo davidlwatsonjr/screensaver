@@ -1,6 +1,6 @@
 "use strict";
 
-const DEFAULT_FLOATER = new URL("./headshot_200.jpg", location.href).href;
+const DEFAULT_FLOATER = new URL("./headshot_200.jpg", document.currentScript.src).href;
 const MAX_IMAGE_SIZE = 320;
 const floater = document.querySelector("#floater");
 const params = new URLSearchParams(location.search);

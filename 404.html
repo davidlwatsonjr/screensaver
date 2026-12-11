@@ -7,29 +7,20 @@
     <style>
       html {
         background-color: black;
+        overflow: hidden;
       }
 
-      a {
-        color: white;
-      }
-
-      a:not([hidden]) {
-        animation: fade-in 500ms ease both;
-      }
-
-      @keyframes fade-in {
-        from { opacity: 0; }
-        to { opacity: 1; }
+      #floater {
+        position: fixed;
+        top: 0;
+        left: 0;
+        border-radius: 5%;
+        pointer-events: none;
       }
     </style>
+    <script src="/screensaver.js" defer></script>
   </head>
   <body>
-    <a href="/index.html" hidden>Open Screensaver</a>
-    <script>
-      const link = document.querySelector("a");
-      setTimeout(() => {
-        link.hidden = false;
-      }, 2000);
-    </script>
+    <img id="floater" alt="" hidden />
   </body>
 </html>
