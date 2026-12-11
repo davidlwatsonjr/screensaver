@@ -1,0 +1,168 @@
+"use strict";
+
+const DEFAULT_FLOATER =
+  "https://storage.googleapis.com/public.davidlwatsonjr.com/headshot_100.jpg";
+const MAX_IMAGE_SIZE = 320;
+const floater = document.querySelector("#floater");
+const displayButton = document.querySelector("#enable-displays");
+const params = new URLSearchParams(location.search);
+const viewport = document.documentElement;
+
+function preference(key, value) {
+  try {
+    if (value !== undefined) {
+      localStorage.setItem(key, value);
+    } else {
+      return localStorage.getItem(key);
+    }
+  } catch {
+    // The animation also works when browser storage is disabled.
+  }
+}
+
+const bgColor = params.get("bgColor");
+if (bgColor) preference("bgColor", bgColor);
+viewport.style.backgroundColor = bgColor || preference("bgColor") || "";
+
+let screenDetails;
+if (displayButton && typeof window.getScreenDetails === "function") {
+  async function enableDisplays() {
+    try {
+      screenDetails = await window.getScreenDetails();
+      displayButton.hidden = true;
+    } catch {
+      displayButton.hidden = !screen.isExtended;
+    }
+  }
+
+  displayButton.hidden = !screen.isExtended;
+  displayButton.addEventListener("click", enableDisplays);
+  screen.addEventListener("change", () => {
+    displayButton.hidden = Boolean(screenDetails) || !screen.isExtended;
+  });
+  navigator.permissions?.query({ name: "window-management" }).then((permission) => {
+    const updatePermission = () => {
+      if (permission.state === "granted") {
+        enableDisplays();
+      } else {
+        screenDetails = undefined;
+        displayButton.hidden = !screen.isExtended || permission.state === "denied";
+      }
+    };
+    permission.addEventListener("change", updatePermission);
+    updatePermission();
+  }).catch(() => {});
+}
+
+document.addEventListener("click", async (event) => {
+  if (displayButton?.contains(event.target)) return;
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await viewport.requestFullscreen();
+    }
+  } catch {
+    // Fullscreen can be unavailable in embedded or restricted contexts.
+  }
+});
+
+function bounce(distance, limit) {
+  if (limit <= 0) return 0;
+  const period = limit * 2;
+  const phase = ((distance % period) + period) % period;
+  return phase <= limit ? phase : period - phase;
+}
+
+function desktopBounds() {
+  if (!screenDetails) {
+    return { left: 0, top: 0, width: screen.width, height: screen.height };
+  }
+
+  const displays = screenDetails.screens;
+  const left = Math.min(...displays.map((display) => display.left));
+  const top = Math.min(...displays.map((display) => display.top));
+  const right = Math.max(...displays.map((display) => display.left + display.width));
+  const bottom = Math.max(...displays.map((display) => display.top + display.height));
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+function viewportOffset(zoom) {
+  // Firefox exposes the content origin. Else estimate it from browser chrome.
+  const side = Math.max(0, (outerWidth - innerWidth * zoom) / 2);
+  const top = Math.max(0, outerHeight - innerHeight * zoom - side);
+  return {
+    left: window.mozInnerScreenX ?? screenX + side,
+    top: window.mozInnerScreenY ?? screenY + top,
+  };
+}
+
+function renderDesktop() {
+  const bounds = desktopBounds();
+  const nativeScale = screenDetails?.currentScreen.devicePixelRatio;
+  const zoom = nativeScale ? devicePixelRatio / nativeScale : 1;
+  const origin = viewportOffset(zoom);
+  const size = imageSize(bounds.width, bounds.height);
+  // A shared clock and fixed speeds make all same-layout windows agree.
+  const seconds = Date.now() / 1000;
+  const x = bounds.left + bounce(seconds * 73, bounds.width - size.width);
+  const y = bounds.top + bounce(seconds * 59, bounds.height - size.height);
+  draw(size.width / zoom, size.height / zoom,
+    (x - origin.left) / zoom, (y - origin.top) / zoom);
+  requestAnimationFrame(renderDesktop);
+}
+
+function imageSize(width, height) {
+  const scale = Math.min(
+    1,
+    Math.min(MAX_IMAGE_SIZE, width) / floater.naturalWidth,
+    Math.min(MAX_IMAGE_SIZE, height) / floater.naturalHeight,
+  );
+  return { width: floater.naturalWidth * scale, height: floater.naturalHeight * scale };
+}
+
+function draw(width, height, x, y) {
+  floater.style.width = `${width}px`;
+  floater.style.height = `${height}px`;
+  floater.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+function startViewportAnimation() {
+  let x = Math.random() * viewport.clientWidth;
+  let y = Math.random() * viewport.clientHeight;
+  let velocityX = Math.random() < 0.5 ? -73 : 73;
+  let velocityY = Math.random() < 0.5 ? -59 : 59;
+  let previousTime = performance.now();
+
+  function render(time) {
+    const elapsed = Math.min((time - previousTime) / 1000, 0.05);
+    previousTime = time;
+    const size = imageSize(viewport.clientWidth, viewport.clientHeight);
+    const maxX = viewport.clientWidth - size.width;
+    const maxY = viewport.clientHeight - size.height;
+    const nextX = Math.min(x, maxX) + velocityX * elapsed;
+    const nextY = Math.min(y, maxY) + velocityY * elapsed;
+    if (nextX <= 0 || nextX >= maxX) velocityX = nextX <= 0 ? 73 : -73;
+    if (nextY <= 0 || nextY >= maxY) velocityY = nextY <= 0 ? 59 : -59;
+    x = bounce(nextX, maxX);
+    y = bounce(nextY, maxY);
+    draw(size.width, size.height, x, y);
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+}
+
+floater.addEventListener("load", () => {
+  preference("floater", floater.src);
+  floater.hidden = false;
+  if (document.body.dataset.mode === "screen") {
+    requestAnimationFrame(renderDesktop);
+  } else {
+    startViewportAnimation();
+  }
+}, { once: true });
+floater.addEventListener("error", () => {
+  if (floater.src !== DEFAULT_FLOATER) floater.src = DEFAULT_FLOATER;
+});
+floater.src = params.get("floater") || preference("floater") || DEFAULT_FLOATER;

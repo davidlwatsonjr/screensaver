@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Screensaver | Browser</title>
+    <style>
+      html {
+        background-color: black;
+        overflow: hidden;
+      }
+
+      #floater {
+        position: fixed;
+        top: 0;
+        left: 0;
+        border-radius: 5%;
+        pointer-events: none;
+      }
+
+    </style>
+    <script src="screensaver.js" defer></script>
+  </head>
+  <body data-mode="browser">
+    <img id="floater" alt="" hidden />
+  </body>
+</html>
