@@ -4,8 +4,8 @@ const DEFAULT_FLOATER =
   "https://storage.googleapis.com/public.davidlwatsonjr.com/headshot_100.jpg";
 const MAX_IMAGE_SIZE = 320;
 const floater = document.querySelector("#floater");
-const desktopMode = document.body.dataset.mode === "screen";
 const params = new URLSearchParams(location.search);
+const desktopMode = params.get("mode") === "screen";
 const viewport = document.documentElement;
 
 function preference(key, value) {

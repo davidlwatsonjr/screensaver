@@ -3,24 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Screensaver | Screen</title>
-    <style>
-      html {
-        background-color: black;
-        overflow: hidden;
-      }
-
-      #floater {
-        position: fixed;
-        top: 0;
-        left: 0;
-        border-radius: 5%;
-        pointer-events: none;
-      }
-    </style>
-    <script src="screensaver.js" defer></script>
+    <title>Screensaver</title>
+    <script>
+      const destination = new URL("index.html" + location.search + location.hash, location.href);
+      destination.searchParams.set("mode", "screen");
+      location.replace(destination.href);
+    </script>
   </head>
-  <body data-mode="screen">
-    <img id="floater" alt="" hidden />
+  <body>
+    <a href="index.html?mode=screen">Open Screensaver</a>
   </body>
 </html>

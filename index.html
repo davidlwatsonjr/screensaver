@@ -9,137 +9,18 @@
         background-color: black;
         overflow: hidden;
       }
+
       #floater {
+        position: fixed;
+        top: 0;
+        left: 0;
         border-radius: 5%;
-        display: none;
-        margin: 0;
-        max-height: 320px;
-        max-width: 320px;
-        padding: 0;
-        position: absolute;
-        transition: left 0.05s linear, top 0.05s linear;
+        pointer-events: none;
       }
     </style>
+    <script src="screensaver.js" defer></script>
   </head>
   <body>
-    <img id="floater" alt="Saving your screen" />
-    <script>
-      const DEFAULT_FLOATER =
-        "https://storage.googleapis.com/public.davidlwatsonjr.com/headshot_100.jpg";
-      const floater = document.querySelector("#floater");
-
-      const getInitialDirection = () => (Math.random() < 0.5 ? 1 : -1);
-      const getStepValue = () => Math.floor(Math.random() * 4) + 2;
-
-      floater.addEventListener("load", ({ target: floater }) => {
-        let directionX = getInitialDirection();
-        let directionY = getInitialDirection();
-
-        let stepX = getStepValue();
-        let stepY = getStepValue();
-
-        const randomizePosition = () => {
-          floater.style.left = `${Math.floor(
-            Math.random() * (window.innerWidth - floater.width),
-          )}px`;
-          floater.style.top = `${Math.floor(
-            Math.random() * (window.innerHeight - floater.height),
-          )}px`;
-        };
-
-        const updateFloaterPosition = () => {
-          const overflowX = Math.max(
-            0,
-            window.screenX + window.outerWidth - screen.width,
-          );
-          const overflowY = Math.max(
-            0,
-            window.screenY - window.outerHeight - screen.height,
-          );
-
-          const leftSideChrome =
-            screen.width - window.innerWidth - overflowX - window.screenX;
-          const topSideChrome =
-            screen.height - window.innerHeight - overflowY - window.screenY;
-
-          const minLeft = -1 * (window.screenX + leftSideChrome - stepX);
-          const minTop = -1 * (window.screenY + topSideChrome - stepY);
-          const maxLeft = screen.width - leftSideChrome - floater.width - stepX;
-          const maxTop = screen.height - topSideChrome - floater.height - stepY;
-
-          if (floater.offsetLeft < minLeft && directionX === -1) {
-            directionX = 1;
-            stepX = getStepValue();
-            stepY = getStepValue();
-          }
-
-          if (floater.offsetLeft > maxLeft && directionX === 1) {
-            directionX = -1;
-            stepX = getStepValue();
-            stepY = getStepValue();
-          }
-
-          if (floater.offsetTop < minTop && directionY === -1) {
-            directionY = 1;
-            stepX = getStepValue();
-            stepY = getStepValue();
-          }
-
-          if (floater.offsetTop > maxTop && directionY === 1) {
-            directionY = -1;
-            stepX = getStepValue();
-            stepY = getStepValue();
-          }
-
-          const left = floater.offsetLeft + stepX * directionX;
-          const top = floater.offsetTop + stepY * directionY;
-
-          floater.style.left = `${left}px`;
-          floater.style.top = `${top}px`;
-        };
-
-        randomizePosition();
-        floater.style.display = "block";
-        setInterval(updateFloaterPosition, 50);
-
-        localStorage.setItem("floater", floater.src);
-      });
-
-      floater.addEventListener("error", () => {
-        floater.src = DEFAULT_FLOATER;
-      });
-
-      document.addEventListener("click", () => {
-        if (document.fullscreenElement) {
-          document.exitFullscreen();
-        } else {
-          document.documentElement.requestFullscreen();
-        }
-      });
-
-      const params = location.search
-        .slice(1)
-        .split("&")
-        .map((param) => param.split("="))
-        .reduce((params, [key, value]) => {
-          params[key] = value;
-          return params;
-        }, {});
-
-      if (params.floater) {
-        floater.src = params.floater;
-      } else {
-        floater.src = localStorage.getItem("floater") || DEFAULT_FLOATER;
-      }
-
-      if (params.bgColor) {
-        localStorage.setItem("bgColor", params.bgColor);
-      }
-
-      if (localStorage.getItem("bgColor")) {
-        document.documentElement.style.backgroundColor =
-          localStorage.getItem("bgColor");
-      }
-    </script>
+    <img id="floater" alt="" hidden />
   </body>
 </html>
