@@ -4,7 +4,7 @@ const DEFAULT_FLOATER =
   "https://storage.googleapis.com/public.davidlwatsonjr.com/headshot_100.jpg";
 const MAX_IMAGE_SIZE = 320;
 const floater = document.querySelector("#floater");
-const displayButton = document.querySelector("#enable-displays");
+const desktopMode = document.body.dataset.mode === "screen";
 const params = new URLSearchParams(location.search);
 const viewport = document.documentElement;
 
@@ -25,37 +25,50 @@ if (bgColor) preference("bgColor", bgColor);
 viewport.style.backgroundColor = bgColor || preference("bgColor") || "";
 
 let screenDetails;
-if (displayButton && typeof window.getScreenDetails === "function") {
-  async function enableDisplays() {
-    try {
-      screenDetails = await window.getScreenDetails();
-      displayButton.hidden = true;
-    } catch {
-      displayButton.hidden = !screen.isExtended;
-    }
-  }
+let displayPermission;
+let requestedWithClick = false;
+const supportsDisplayAccess =
+  desktopMode && typeof window.getScreenDetails === "function";
 
-  displayButton.hidden = !screen.isExtended;
-  displayButton.addEventListener("click", enableDisplays);
-  screen.addEventListener("change", () => {
-    displayButton.hidden = Boolean(screenDetails) || !screen.isExtended;
-  });
-  navigator.permissions?.query({ name: "window-management" }).then((permission) => {
+async function enableDisplays() {
+  try {
+    screenDetails = await window.getScreenDetails();
+  } catch {
+    // A fresh permission prompt may require a user gesture.
+  }
+}
+
+if (supportsDisplayAccess) {
+  async function initializeDisplayAccess() {
+    try {
+      displayPermission = await navigator.permissions?.query({ name: "window-management" });
+    } catch {
+      // Try the display API directly if the permission type cannot be queried.
+    }
     const updatePermission = () => {
-      if (permission.state === "granted") {
+      if (displayPermission.state === "granted") {
         enableDisplays();
       } else {
         screenDetails = undefined;
-        displayButton.hidden = !screen.isExtended || permission.state === "denied";
       }
     };
-    permission.addEventListener("change", updatePermission);
-    updatePermission();
-  }).catch(() => {});
+    displayPermission?.addEventListener("change", updatePermission);
+    if (displayPermission?.state === "granted" ||
+        (screen.isExtended && displayPermission?.state !== "denied" && !requestedWithClick)) {
+      await enableDisplays();
+    }
+  }
+  initializeDisplayAccess();
 }
 
-document.addEventListener("click", async (event) => {
-  if (displayButton?.contains(event.target)) return;
+document.addEventListener("click", async () => {
+  if (supportsDisplayAccess && screen.isExtended && !screenDetails &&
+      !requestedWithClick && displayPermission?.state !== "denied" &&
+      displayPermission?.state !== "granted") {
+    requestedWithClick = true;
+    await enableDisplays();
+    return;
+  }
   try {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
@@ -156,7 +169,7 @@ function startViewportAnimation() {
 floater.addEventListener("load", () => {
   preference("floater", floater.src);
   floater.hidden = false;
-  if (document.body.dataset.mode === "screen") {
+  if (desktopMode) {
     requestAnimationFrame(renderDesktop);
   } else {
     startViewportAnimation();
