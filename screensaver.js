@@ -1,7 +1,8 @@
 "use strict";
 
-const DEFAULT_FLOATER = new URL("./headshot_240.jpg", location.href).href;
+const DEFAULT_FLOATER = new URL("./headshot_200.jpg", location.href).href;
 const LEGACY_DEFAULT_FLOATERS = [
+  new URL("./headshot_240.jpg", location.href).href,
   new URL("./headshot_100.jpg", location.href).href,
   "https://storage.googleapis.com/public.davidlwatsonjr.com/headshot_100.jpg",
 ];
