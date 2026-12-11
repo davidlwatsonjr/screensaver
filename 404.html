@@ -2,10 +2,34 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="refresh" content="0; url=/index.html" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Screensaver</title>
+    <style>
+      html {
+        background-color: black;
+      }
+
+      a {
+        color: white;
+      }
+
+      a:not([hidden]) {
+        animation: fade-in 500ms ease both;
+      }
+
+      @keyframes fade-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+    </style>
   </head>
   <body>
-    <a href="/index.html">Open Screensaver</a>
+    <a href="/index.html" hidden>Open Screensaver</a>
+    <script>
+      const link = document.querySelector("a");
+      setTimeout(() => {
+        link.hidden = false;
+      }, 2000);
+    </script>
   </body>
 </html>
