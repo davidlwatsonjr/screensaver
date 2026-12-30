@@ -1,0 +1,21 @@
+name: Issue priority exceptions
+on:
+  issues:
+    types: [opened, reopened, closed, status_changed, field_added, field_removed]
+  schedule:
+    - cron: '47 6 * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply changes (default is audit only)
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  priority-exceptions:
+    if: github.ref_name == 'master'
+    permissions:
+      issues: write
+    uses: davidlwatsonjr/shared-workflows/.github/workflows/priority-exceptions.yml@e4bf7643f34f07ab5b7f1ad2a4106f00809b3cf3
+    with:
+      audit-only: ${{ github.event_name == 'workflow_dispatch' && ! inputs.apply }}
